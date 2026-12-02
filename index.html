@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Společenská redakce – Nápady na teambuilding</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            duck: {
+              50: '#FEFCE8',
+              100: '#FEF9C3',
+              200: '#FEF08A',
+              300: '#FDE047',
+              400: '#FACC15',
+              500: '#EAB308',
+              600: '#CA8A04',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Vlastní jemné animace pro kachničky a interakci */
+    @keyframes duckWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1.15); }
+      25% { transform: rotate(-14deg) scale(1.2); }
+      50% { transform: rotate(12deg) scale(1.2); }
+      75% { transform: rotate(-8deg) scale(1.18); }
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-4px) rotate(2deg); }
+    }
+
+    .duck-btn {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .duck-btn.is-hovered {
+      animation: duckWiggle 0.45s ease-in-out;
+    }
+
+    .duck-btn:active {
+      transform: scale(0.9);
+    }
+
+    .logo-float {
+      animation: floatBob 3.5s ease-in-out infinite;
+    }
+
+    /* Jemný vlastní scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F8FAFC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="bg-[#FDFCF8] text-slate-800 min-h-screen flex flex-col antialiased selection:bg-duck-200 selection:text-slate-900">
+
+  <!-- Toast / Notifikační lišta (náhrada za alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Modální okno pro potvrzení (náhrada za confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 transform transition-all">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-xl">
+          🦆
+        </div>
+        <div>
+          <h3 id="confirm-title" class="font-display font-bold text-lg text-slate-900">Potvrdit akci</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1">Opravdu chcete provést tuto akci?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 mt-6">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          Zrušit
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-xs transition">
+          Potvrdit
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HLAVIČKA PORTÁLU -->
+  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        
+        <!-- Logo a název -->
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <!-- SVG Logo Gumové kachničky -->
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-duck-300 to-duck-500 flex items-center justify-center shadow-md shadow-duck-500/20 border border-duck-400/50 shrink-0 logo-float">
+              <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <!-- Tělo kachničky -->
+                <path d="M12 39C12 31.5 18.5 29 24.5 29C25.5 29 26.2 28.1 25.8 27.1C24.6 24.5 24 21.8 24 19C24 12.4 29.4 7 36 7C42.2 7 47.3 11.7 47.9 17.8C51.4 18.4 55 20.1 56.5 22.3C57.2 23.3 56.4 24.6 55.2 24.8C52.6 25.2 49.6 25.2 47.4 24.8C46.3 27.5 44.3 29.7 41.7 31C46.8 32.7 51 36.8 51 42.5C51 50.5 43.2 55 31.5 55C19.2 55 12 48.2 12 39Z" fill="#FEF08A" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+                <!-- Křídlo -->
+                <path d="M23 39.5C27 37.5 34.5 38 37.5 41.5C39.5 43.8 37.5 47.5 32.5 48C27.5 48.5 21.5 45.5 21.5 42C21.5 40.9 22.1 40 23 39.5Z" fill="#FACC15" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>
+                <!-- Zobák -->
+                <path d="M47.3 18.5C51.5 18.7 55.6 20.3 57.2 22.3C57.8 23.1 57.1 24.3 56.1 24.5C52.7 25.1 49.2 24.9 46.8 24.2" fill="#F97316" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Oko -->
+                <circle cx="40.5" cy="16.5" r="2.3" fill="#0F172A"/>
+                <circle cx="41.2" cy="15.8" r="0.8" fill="#FFFFFF"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
+                  Společenská redakce
+                </h1>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-duck-100 text-duck-600 border border-duck-300">
+                  Teambuilding portál
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Navrhni akci, rozdej gumové kachničky a vyber příští redakční legendu.
+              </p>
+            </div>
+          </div>
+
+          <!-- Přepínač zvuku (mobilní zobrazení) -->
+          <button id="sound-toggle-mobile" type="button" title="Přepnout zvuk kvákání" class="lg:hidden p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-duck-50 text-slate-700 transition flex items-center gap-1.5 text-xs font-semibold">
+            <span class="sound-icon">🔊</span>
+          </button>
+        </div>
+
+        <!-- Statistiky & Rychlé ovládání -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 sm:gap-3">
+          <!-- Statistické pilulky -->
+          <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2">
+              <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Nápadů</div>
+              <div id="stat-ideas-count" class="font-display font-extrabold text-base sm:text-lg text-slate-900">0</div>
+            </div>
+            <div class="bg-duck-50/80 border border-duck-200 rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2">
+              <div class="text-[11px] font-medium text-amber-700 uppercase tracking-wider">Kachniček</div>
+              <div class="font-display font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-1">
+                <span id="stat-ducks-total">0</span>
+                <span class="text-sm">🦆</span>
+              </div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 max-w-[160px] sm:max-w-[210px]">
+              <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Aktuální favorit</div>
+              <div id="stat-leader" class="font-display font-bold text-xs sm:text-sm text-slate-900 truncate pt-0.5" title="Zatím bez hlasů">
+                —
+              </div>
+            </div>
+          </div>
+
+          <!-- Přepínač zvuku (desktop) + Tlačítko přidat nápad -->
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button id="sound-toggle-desktop" type="button" class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-duck-50 text-slate-700 text-xs font-semibold transition cursor-pointer" title="Zapnout nebo vypnout zvuk kvákání při hlasování">
+              <span class="sound-icon text-base">🔊</span>
+              <span class="sound-label">Kvákání: ZAP</span>
+            </button>
+
+            <button id="toggle-form-btn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-duck-400 hover:bg-duck-500 active:bg-duck-500 text-slate-950 font-display font-bold text-sm shadow-sm shadow-duck-500/25 transition cursor-pointer">
+              <svg id="toggle-form-icon" class="w-4 h-4 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>Přidat nápad</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- HLAVNÍ OBSAH -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ROZBALOVACÍ FORMULÁŘ PRO PŘIDÁNÍ NOVÉHO NÁPADU -->
+    <section id="new-idea-panel" class="hidden mb-8">
+      <div class="bg-white rounded-2xl border-2 border-duck-300 shadow-lg shadow-duck-500/10 p-5 sm:p-7">
+        <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">💡</span>
+            <div>
+              <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900">Nový nápad na redakční teambuilding</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Vyplň základní údaje a pošli svůj návrh do hlasování.</p>
+            </div>
+          </div>
+          <button id="close-form-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition" aria-label="Zavřít formulář">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="idea-form" class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+          <!-- Název akce -->
+          <div class="md:col-span-6">
+            <label for="idea-title" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Název akce <span class="text-rose-500">*</span>
+            </label>
+            <input type="text" id="idea-title" required maxlength="90" placeholder="Např. Noční bojovka v redakci + degustační večer"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-duck-500 focus:ring-2 focus:ring-duck-400/30 outline-none transition" />
+          </div>
+
+          <!-- Jméno / přezdívka autora -->
+          <div class="md:col-span-6">
+            <label for="idea-author" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Jméno nebo přezdívka autora <span class="text-rose-500">*</span>
+            </label>
+            <input type="text" id="idea-author" required maxlength="50" placeholder="Např. Petra z kultury / Honza K."
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-duck-500 focus:ring-2 focus:ring-duck-400/30 outline-none transition" />
+          </div>
+
+          <!-- Kategorie -->
+          <div class="md:col-span-6">
+            <label for="idea-category" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Kategorie
+            </label>
+            <select id="idea-category"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-duck-500 focus:ring-2 focus:ring-duck-400/30 outline-none transition">
+              <option value="Sport & Adrenalin">⚡ Sport & Adrenalin</option>
+              <option value="Gastro & Degustace">🍜 Gastro & Degustace</option>
+              <option value="Kultura & Hry">🎲 Kultura & Hry</option>
+              <option value="Výlet & Příroda">🌲 Výlet & Příroda</option>
+              <option value="Chill & Večírek">🥂 Chill & Večírek</option>
+            </select>
+          </div>
+
+          <!-- Odhadovaný rozpočet -->
+          <div class="md:col-span-6">
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Odhadovaný rozpočet na osobu
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="idea-budget" value="$" class="peer sr-only" checked />
+                <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-600 peer-checked:bg-duck-100 peer-checked:border-duck-500 peer-checked:text-slate-900 transition">
+                  $ Nízký
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="idea-budget" value="$$" class="peer sr-only" />
+                <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-600 peer-checked:bg-duck-100 peer-checked:border-duck-500 peer-checked:text-slate-900 transition">
+                  $$ Střední
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="idea-budget" value="$$$" class="peer sr-only" />
+                <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-600 peer-checked:bg-duck-100 peer-checked:border-duck-500 peer-checked:text-slate-900 transition">
+                  $$$ Vyšší
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Popis nápadu -->
+          <div class="md:col-span-12">
+            <label for="idea-description" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Popis nápadu a programu
+            </label>
+            <textarea id="idea-description" rows="3" maxlength="600" placeholder="Popiš, kde by se akce konala, co nás čeká, proč to bude super a jestli je potřeba něco speciálního..."
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-duck-500 focus:ring-2 focus:ring-duck-400/30 outline-none transition"></textarea>
+          </div>
+
+          <!-- Tlačítka formuláře -->
+          <div class="md:col-span-12 flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2">
+            <button type="button" id="cancel-form-btn" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+              Zrušit
+            </button>
+            <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-display font-bold text-slate-950 bg-duck-400 hover:bg-duck-500 shadow-sm shadow-duck-500/20 transition flex items-center justify-center gap-2">
+              <span>Zveřejnit nápad</span>
+              <span>🦆</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- FILTROVÁNÍ, VYHLEDÁVÁNÍ A ŘAZENÍ -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4 sm:p-5 mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        
+        <!-- Filtrovací pilulky kategorií -->
+        <div id="category-filters" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 no-scrollbar">
+          <button type="button" data-category="ALL" class="cat-filter-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-900 text-white transition cursor-pointer">
+            Všechny nápady
+          </button>
+          <button type="button" data-category="Sport & Adrenalin" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200/80 transition cursor-pointer">
+            ⚡ Sport & Adrenalin
+          </button>
+          <button type="button" data-category="Gastro & Degustace" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200/80 transition cursor-pointer">
+            🍜 Gastro & Degustace
+          </button>
+          <button type="button" data-category="Kultura & Hry" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200/80 transition cursor-pointer">
+            🎲 Kultura & Hry
+          </button>
+          <button type="button" data-category="Výlet & Příroda" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200/80 transition cursor-pointer">
+            🌲 Výlet & Příroda
+          </button>
+          <button type="button" data-category="Chill & Večírek" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200/80 transition cursor-pointer">
+            🥂 Chill & Večírek
+          </button>
+        </div>
+
+        <!-- Vyhledávání a řazení -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+          <!-- Fulltext vyhledávání -->
+          <div class="relative flex-1 sm:w-64">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+            </svg>
+            <input type="text" id="search-input" placeholder="Hledat nápad, autora..."
+              class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-duck-500 focus:ring-2 focus:ring-duck-400/30 outline-none transition" />
+            <button type="button" id="clear-search-btn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold p-1" title="Vymazat hledání">
+              ✕
+            </button>
+          </div>
+
+          <!-- Výběr řazení -->
+          <div class="flex items-center gap-2">
+            <label for="sort-select" class="text-xs font-semibold text-slate-500 whitespace-nowrap hidden xl:inline">Řadit:</label>
+            <select id="sort-select"
+              class="w-full sm:w-auto rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:bg-white focus:border-duck-500 focus:ring-2 focus:ring-duck-400/30 outline-none transition cursor-pointer">
+              <option value="avg">🦆 Nejvíce kachniček (průměr)</option>
+              <option value="total">🏆 Celkový počet kachniček</option>
+              <option value="newest">🕒 Nejnovější</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SEZNAM NÁPADŮ (KARTY) -->
+    <section id="ideas-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <!-- Karty se generují dynamicky přes JavaScript -->
+    </section>
+
+    <!-- PRÁZDNÝ STAV PŘI FILTROVÁNÍ -->
+    <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center my-4">
+      <div class="text-5xl mb-3">🦆❓</div>
+      <h3 class="font-display font-bold text-lg text-slate-900">Tady žádná kachnička neplave</h3>
+      <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
+        Zadanému filtru nebo hledanému výrazu neodpovídá žádný nápad. Zkus upravit vyhledávání nebo přidej vlastní návrh!
+      </p>
+      <button type="button" id="reset-filters-btn" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-duck-400 hover:bg-duck-500 text-slate-900 font-semibold text-sm transition">
+        Zobrazit všechny nápady
+      </button>
+    </div>
+
+  </main>
+
+  <!-- PATIČKA (GitHub / Správa dat JSON) -->
+  <footer class="bg-white border-t border-slate-200/80 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="text-center md:text-left">
+          <p class="text-sm font-display font-bold text-slate-800 flex items-center justify-center md:justify-start gap-1.5">
+            <span>🦆</span>
+            <span>Společenská redakce – Teambuilding portál</span>
+          </p>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Data se ukládají lokálně v prohlížeči. Pro sdílení s redakcí přes GitHub využij export a import JSON.
+          </p>
+        </div>
+
+        <!-- Nástroje pro zálohu a sdílení JSON -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" id="export-json-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            <span>Exportovat nápady (JSON)</span>
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12" />
+            </svg>
+            <span>Importovat (JSON)</span>
+            <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+          </label>
+
+          <button type="button" id="reset-demo-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Obnovit ukázková data</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- JAVASCRIPT APLIKACE -->
+  <script>
+    /**
+     * Společenská redakce – Teambuilding portál
+     * Soběstačná aplikace v jednom HTML souboru (připraveno pro GitHub Pages).
+     */
+
+    const STORAGE_KEY = 'spolecenska_redakce_teambuilding_v1';
+    const SOUND_PREF_KEY = 'spolecenska_redakce_quack_sound';
+
+    // Výchozí ukázková data při prvním spuštění
+    const DEFAULT_IDEAS = [
+      {
+        id: 'idea-1',
+        title: 'Únikovka v centru + degustace řemeslných piv',
+        author: 'Honza (editor)',
+        category: 'Kultura & Hry',
+        budget: '$$',
+        description: 'Rozdělíme se do dvou redakčních týmů a zkusíme utéct ze zamčené tiskárny dřív, než vyjde ranní vydání. Vítězný tým má první rundu IPA v nedalekém minipivovaru na účet poražených.',
+        createdAt: Date.now() - 1000 * 60 * 60 * 48,
+        isCustom: false,
+        // Předvyplněná hodnocení od kolegů
+        baseVotesSum: 24,
+        baseVotesCount: 5,
+        userVote: null,
+        comments: [
+          { id: 'c1', author: 'Klára', text: 'Skvělý nápad! Hlavně ať nejsme v týmu s Petrem, ten řeší hádanky až moc poctivě 😄', createdAt: Date.now() - 1000 * 60 * 60 * 20 }
+        ]
+      },
+      {
+        id: 'idea-2',
+        title: 'Splutí Sázavy na kánoích a večerní kytara',
+        author: 'Tereza (reportérka)',
+        category: 'Výlet & Příroda',
+        budget: '$$',
+        description: 'Klasika z Týnce nad Sázavou do Pikovic. Žádné deadliny, jen pádla, zastávky u stánků na utopence a večer oheň v kempu. Kdo se udělá jako první, píše z toho reportáž do pondělního čísla!',
+        createdAt: Date.now() - 1000 * 60 * 60 * 36,
+        isCustom: false,
+        baseVotesSum: 28,
+        baseVotesCount: 6,
+        userVote: null,
+        comments: [
+          { id: 'c2', author: 'Marek', text: 'Beru kytaru a náhradní suché tričko pro šéfredaktora.', createdAt: Date.now() - 1000 * 60 * 60 * 12 }
+        ]
+      },
+      {
+        id: 'idea-3',
+        title: 'Kurz přípravy vietnamského street foodu',
+        author: 'Lucka (foto & video)',
+        category: 'Gastro & Degustace',
+        budget: '$$$',
+        description: 'Společné vaření pod vedením profi kuchaře – naučíme se poctivé Bún chả, čerstvé závitky a na závěr všechno sníme u jednoho velkého stolu. Ideální i pro vegetariány v redakci.',
+        createdAt: Date.now() - 1000 * 60 * 60 * 24,
+        isCustom: false,
+        baseVotesSum: 19,
+        baseVotesCount: 4,
+        userVote: null,
+        comments: []
+      },
+      {
+        id: 'idea-4',
+        title: 'Redakční turnaj v laser game a deskovkách',
+        author: 'Pavel (grafik)',
+        category: 'Sport & Adrenalin',
+        budget: '$',
+        description: 'Tři patnáctiminutové hry v temné aréně (konečně si vyřídíme neproplacené přesčasy a vrácené korektury!) a pak přesun do deskovkové kavárny na Krycí jména a Bang!',
+        createdAt: Date.now() - 1000 * 60 * 60 * 6,
+        isCustom: false,
+        baseVotesSum: 14,
+        baseVotesCount: 3,
+        userVote: null,
+        comments: [
+          { id: 'c3', author: 'Jana', text: 'V Krycích jménech nemá naše oddělení konkurenci!', createdAt: Date.now() - 1000 * 60 * 60 * 2 }
+        ]
+      }
+    ];
+
+    // Stav aplikace
+    let state = {
+      ideas: [],
+      selectedCategory: 'ALL',
+      searchQuery: '',
+      sortBy: 'avg',
+      soundEnabled: true,
+      openComments: {} // sledování rozbalených komentářů podle ID nápadu
+    };
+
+    // AudioContext pro syntézu zvuku gumové kachničky (Web Audio API)
+    let audioCtx = null;
+
+    /**
+     * Přehraje hravý syntetizovaný zvuk "kvák" pomocí Web Audio API (bez externích souborů)
+     */
+    function playQuackSound(pitchMultiplier = 1) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+
+        // Oscilátor pro nosní tón kachničky
+        const osc = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sawtooth';
+        osc2.type = 'triangle';
+
+        const baseFreq = 290 * pitchMultiplier;
+        osc.frequency.setValueAtTime(baseFreq * 1.15, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.05);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + 0.22);
+
+        osc2.frequency.setValueAtTime(baseFreq * 2.3, now);
+        osc2.frequency.exponentialRampToValueAtTime(baseFreq * 1.4, now + 0.22);
+
+        // Pásmový filtr simulující rezonanci zobáku
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(950, now);
+        filter.frequency.exponentialRampToValueAtTime(620, now + 0.22);
+        filter.Q.value = 3.2;
+
+        // Obálka hlasitosti
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc2.start(now);
+        osc.stop(now + 0.25);
+        osc2.stop(now + 0.25);
+      } catch (err) {
+        // Ignorujeme chybu v prohlížečích bez podpory Web Audio
+      }
+    }
+
+    /**
+     * Zobrazí nenápadnou toast notifikaci v pravém dolním rohu
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-slate-900 text-white border-duck-400',
+        warning: 'bg-amber-950 text-amber-50 border-amber-500',
+        error: 'bg-rose-950 text-rose-50 border-rose-500'
+      };
+      const icons = {
+        info: '🦆',
+        success: '✨',
+        warning: '⚠️',
+        error: '❌'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span class="text-base shrink-0">${icons[type] || '🦆'}</span><span>${escapeHTML(message)}</span>`;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /**
+     * Vlastní modální potvrzovací dialog (bez nativního window.confirm)
+     */
+    function showConfirm(title, message, okText = 'Smazat') {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        const titleEl = document.getElementById('confirm-title');
+        const msgEl = document.getElementById('confirm-message');
+        const okBtn = document.getElementById('confirm-ok-btn');
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        okBtn.textContent = okText;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          resolve(result);
+        };
+
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+      });
+    }
+
+    /**
+     * Bezpečné escapování HTML proti XSS
+     */
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * Načtení dat z localStorage nebo inicializace ukázkových dat
+     */
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.ideas = parsed;
+          } else {
+            state.ideas = JSON.parse(JSON.stringify(DEFAULT_IDEAS));
+            saveData();
+          }
+        } else {
+          state.ideas = JSON.parse(JSON.stringify(DEFAULT_IDEAS));
+          saveData();
+        }
+
+        const savedSound = localStorage.getItem(SOUND_PREF_KEY);
+        if (savedSound !== null) {
+          state.soundEnabled = savedSound === 'true';
+        }
+      } catch (e) {
+        state.ideas = JSON.parse(JSON.stringify(DEFAULT_IDEAS));
+      }
+      updateSoundUI();
+    }
+
+    /**
+     * Uložení dat do localStorage
+     */
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.ideas));
+      } catch (e) {
+        showToast('Nepodařilo se uložit data do prohlížeče.', 'error');
+      }
+    }
+
+    /**
+     * Výpočet statistik konkrétního nápadu (celkem kachniček, počet hlasů, průměr)
+     */
+    function getIdeaStats(idea) {
+      const userContribution = typeof idea.userVote === 'number' ? idea.userVote : 0;
+      const userCount = typeof idea.userVote === 'number' ? 1 : 0;
+
+      const totalDucks = (idea.baseVotesSum || 0) + userContribution;
+      const votesCount = (idea.baseVotesCount || 0) + userCount;
+      const average = votesCount > 0 ? totalDucks / votesCount : 0;
+
+      return {
+        totalDucks,
+        votesCount,
+        average
+      };
+    }
+
+    /**
+     * Aktualizace horní lišty se souhrnnými statistikami
+     */
+    function updateHeaderStats() {
+      const countEl = document.getElementById('stat-ideas-count');
+      const totalDucksEl = document.getElementById('stat-ducks-total');
+      const leaderEl = document.getElementById('stat-leader');
+
+      const totalIdeas = state.ideas.length;
+      let allDucksSum = 0;
+      let bestIdea = null;
+      let bestScore = -1;
+
+      state.ideas.forEach((idea) => {
+        const stats = getIdeaStats(idea);
+        allDucksSum += stats.totalDucks;
+        // Kombinované skóre pro favorita (průměr + lehká váha počtu hlasů při shodě)
+        const rankScore = stats.votesCount > 0 ? stats.average + stats.totalDucks * 0.001 : -1;
+        if (rankScore > bestScore) {
+          bestScore = rankScore;
+          bestIdea = idea;
+        }
+      });
+
+      countEl.textContent = totalIdeas;
+      totalDucksEl.textContent = allDucksSum;
+
+      if (bestIdea && bestScore > 0) {
+        const bestStats = getIdeaStats(bestIdea);
+        leaderEl.textContent = `${bestIdea.title} (${bestStats.average.toFixed(1)} 🦆)`;
+        leaderEl.title = `${bestIdea.title} – průměr ${bestStats.average.toFixed(1)} kachniček`;
+      } else {
+        leaderEl.textContent = 'Zatím bez hlasů';
+        leaderEl.title = 'Zatím bez hlasů';
+      }
+    }
+
+    /**
+     * Aktualizace vzhledu přepínače zvuku
+     */
+    function updateSoundUI() {
+      const icons = document.querySelectorAll('.sound-icon');
+      const labels = document.querySelectorAll('.sound-label');
+      icons.forEach(el => el.textContent = state.soundEnabled ? '🔊' : '🔇');
+      labels.forEach(el => el.textContent = state.soundEnabled ? 'Kvákání: ZAP' : 'Kvákání: VYP');
+    }
+
+    /**
+     * Vrátí vizuální badge pro kategorii
+     */
+    function getCategoryBadge(category) {
+      const map = {
+        'Sport & Adrenalin': { icon: '⚡', classes: 'bg-sky-50 text-sky-700 border-sky-200' },
+        'Gastro & Degustace': { icon: '🍜', classes: 'bg-orange-50 text-orange-700 border-orange-200' },
+        'Kultura & Hry': { icon: '🎲', classes: 'bg-violet-50 text-violet-700 border-violet-200' },
+        'Výlet & Příroda': { icon: '🌲', classes: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        'Chill & Večírek': { icon: '🥂', classes: 'bg-pink-50 text-pink-700 border-pink-200' }
+      };
+      const cfg = map[category] || { icon: '🦆', classes: 'bg-slate-100 text-slate-700 border-slate-200' };
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border ${cfg.classes}">${cfg.icon} ${escapeHTML(category)}</span>`;
+    }
+
+    /**
+     * Vrátí popisek rozpočtu
+     */
+    function getBudgetBadge(budget) {
+      const labels = {
+        '$': '$ Nízký rozpočet',
+        '$$': '$$ Střední rozpočet',
+        '$$$': '$$$ Vyšší rozpočet'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200/80" title="Odhadovaný rozpočet">${escapeHTML(labels[budget] || budget)}</span>`;
+    }
+
+    /**
+     * Vykreslí SVG ikonu gumové kachničky pro hodnocení (aktivní žlutá vs. neaktivní šedá)
+     */
+    function renderDuckSVG(active) {
+      const fillBody = active ? '#FACC15' : '#E2E8F0';
+      const fillWing = active ? '#EAB308' : '#CBD5E1';
+      const fillBeak = active ? '#F97316' : '#94A3B8';
+      const strokeColor = active ? '#1E293B' : '#94A3B8';
+
+      return `
+        <svg class="w-7 h-7 sm:w-8 sm:h-8 pointer-events-none" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 39C12 31.5 18.5 29 24.5 29C25.5 29 26.2 28.1 25.8 27.1C24.6 24.5 24 21.8 24 19C24 12.4 29.4 7 36 7C42.2 7 47.3 11.7 47.9 17.8C51.4 18.4 55 20.1 56.5 22.3C57.2 23.3 56.4 24.6 55.2 24.8C52.6 25.2 49.6 25.2 47.4 24.8C46.3 27.5 44.3 29.7 41.7 31C46.8 32.7 51 36.8 51 42.5C51 50.5 43.2 55 31.5 55C19.2 55 12 48.2 12 39Z" fill="${fillBody}" stroke="${strokeColor}" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M23 39.5C27 37.5 34.5 38 37.5 41.5C39.5 43.8 37.5 47.5 32.5 48C27.5 48.5 21.5 45.5 21.5 42C21.5 40.9 22.1 40 23 39.5Z" fill="${fillWing}" stroke="${strokeColor}" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M47.3 18.5C51.5 18.7 55.6 20.3 57.2 22.3C57.8 23.1 57.1 24.3 56.1 24.5C52.7 25.1 49.2 24.9 46.8 24.2" fill="${fillBeak}" stroke="${strokeColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="40.5" cy="16.5" r="2.4" fill="${active ? '#0F172A' : '#64748B'}"/>
+        </svg>
+      `;
+    }
+
+    /**
+     * Formátování relativního času v češtině
+     */
+    function formatRelativeTime(timestamp) {
+      const diffSec = Math.floor((Date.now() - timestamp) / 1000);
+      if (diffSec < 60) return 'právě teď';
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `před ${diffMin} min`;
+      const diffHours = Math.floor(diffMin / 60);
+      if (diffHours < 24) return `před ${diffHours} h`;
+      const diffDays = Math.floor(diffHours / 24);
+      if (diffDays === 1) return 'včera';
+      if (diffDays < 7) return `před ${diffDays} dny`;
+      return new Date(timestamp).toLocaleDateString('cs-CZ');
+    }
+
+    /**
+     * Hlavní vykreslení seznamu nápadů podle filtrů a řazení
+     */
+    function renderIdeas() {
+      const grid = document.getElementById('ideas-grid');
+      const emptyState = document.getElementById('empty-state');
+
+      // 1. Filtrování podle kategorie a fulltextu
+      const query = state.searchQuery.trim().toLowerCase();
+      let filtered = state.ideas.filter((idea) => {
+        const matchCat = state.selectedCategory === 'ALL' || idea.category === state.selectedCategory;
+        if (!matchCat) return false;
+        if (!query) return true;
+
+        const haystack = `${idea.title} ${idea.description} ${idea.author} ${idea.category}`.toLowerCase();
+        return haystack.includes(query);
+      });
+
+      // 2. Řazení
+      filtered.sort((a, b) => {
+        const statsA = getIdeaStats(a);
+        const statsB = getIdeaStats(b);
+
+        if (state.sortBy === 'avg') {
+          if (Math.abs(statsB.average - statsA.average) > 0.001) {
+            return statsB.average - statsA.average;
+          }
+          return statsB.totalDucks - statsA.totalDucks;
+        }
+        if (state.sortBy === 'total') {
+          if (statsB.totalDucks !== statsA.totalDucks) {
+            return statsB.totalDucks - statsA.totalDucks;
+          }
+          return statsB.average - statsA.average;
+        }
+        // newest
+        return b.createdAt - a.createdAt;
+      });
+
+      updateHeaderStats();
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      // Zjistíme lídra pro odznak #1 Favorit
+      const allRanked = [...state.ideas].sort((a, b) => getIdeaStats(b).average - getIdeaStats(a).average);
+      const topId = allRanked.length > 0 && getIdeaStats(allRanked[0]).votesCount > 0 ? allRanked[0].id : null;
+
+      grid.innerHTML = filtered.map((idea) => {
+        const stats = getIdeaStats(idea);
+        const isLeader = idea.id === topId;
+        const activeRating = idea.userVote !== null ? idea.userVote : Math.round(stats.average);
+        const commentsList = idea.comments || [];
+        const isCommentsOpen = !!state.openComments[idea.id];
+
+        // Generování 5 interaktivních kachniček
+        let ducksHTML = '';
+        for (let i = 1; i <= 5; i++) {
+          const isFilled = idea.userVote !== null ? i <= idea.userVote : i <= Math.round(stats.average);
+          ducksHTML += `
+            <button
+              type="button"
+              data-idea-id="${idea.id}"
+              data-value="${i}"
+              aria-label="Udělit ${i} z 5 kachniček"
+              title="Udělit ${i} ${i === 1 ? 'kachničku' : i < 5 ? 'kachničky' : 'kachniček'}"
+              class="duck-btn p-1 rounded-lg focus:outline-none focus:ring-2 focus:ring-duck-400 cursor-pointer ${isFilled ? 'opacity-100' : 'opacity-65 hover:opacity-100'}"
+            >
+              ${renderDuckSVG(isFilled)}
+            </button>
+          `;
+        }
+
+        // Generování komentářů
+        const commentsHTML = commentsList.map(c => `
+          <div class="bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-100 text-xs sm:text-sm">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <span class="font-semibold text-slate-800">${escapeHTML(c.author)}</span>
+              <span class="text-[11px] text-slate-400">${formatRelativeTime(c.createdAt)}</span>
+            </div>
+            <p class="text-slate-600 leading-relaxed">${escapeHTML(c.text)}</p>
+          </div>
+        `).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border ${isLeader ? 'border-duck-400 ring-2 ring-duck-300/40' : 'border-slate-200/90'} shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between p-5 sm:p-6">
+            <div>
+              <!-- Horní meta řádek: Kategorie, Rozpočet, Odznak lídra, Smazání -->
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${isLeader ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-duck-300 text-slate-950 shadow-2xs">👑 Favorit redakce</span>` : ''}
+                  ${getCategoryBadge(idea.category)}
+                  ${getBudgetBadge(idea.budget)}
+                </div>
+
+                <button
+                  type="button"
+                  data-delete-id="${idea.id}"
+                  title="Smazat tento nápad"
+                  class="delete-idea-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0 cursor-pointer"
+                >
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Název a autor -->
+              <h3 class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-snug">
+                ${escapeHTML(idea.title)}
+              </h3>
+              <div class="flex items-center gap-2 text-xs text-slate-500 mt-1 mb-3">
+                <span class="font-medium text-slate-700">✍️ ${escapeHTML(idea.author)}</span>
+                <span>•</span>
+                <span>${formatRelativeTime(idea.createdAt)}</span>
+              </div>
+
+              <!-- Popis nápadu -->
+              <p class="text-sm text-slate-600 leading-relaxed mb-5 whitespace-pre-line">
+                ${escapeHTML(idea.description || 'Bez podrobnějšího popisu – autor spoléhá na moment překvapení.')}
+              </p>
+            </div>
+
+            <!-- Spodní sekce: Hodnocení kachničkami + Komentáře -->
+            <div class="pt-4 border-t border-slate-100">
+              <div class="bg-duck-50/70 border border-duck-200/80 rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800 mb-1 flex items-center gap-1.5">
+                    <span>${idea.userVote !== null ? `Tvé hodnocení: ${idea.userVote} ${idea.userVote === 1 ? 'kachnička' : idea.userVote < 5 ? 'kachničky' : 'kachniček'}` : 'Ohodnoť kachničkami:'}</span>
+                    ${idea.userVote !== null ? `<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>` : ''}
+                  </div>
+                  <div class="duck-rating-row flex items-center gap-0.5" data-idea-id="${idea.id}">
+                    ${ducksHTML}
+                  </div>
+                </div>
+
+                <!-- Souhrnné skóre -->
+                <div class="flex sm:flex-col items-baseline sm:items-end justify-between border-t sm:border-t-0 border-duck-200/60 pt-2 sm:pt-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">
+                      ${stats.votesCount > 0 ? stats.average.toFixed(1) : '0.0'}
+                    </span>
+                    <span class="text-lg">🦆</span>
+                  </div>
+                  <div class="text-xs text-slate-600 font-medium">
+                    Celkem <strong class="text-slate-900">${stats.totalDucks}</strong> 🦆 (${stats.votesCount} ${stats.votesCount === 1 ? 'hlas' : stats.votesCount >= 2 && stats.votesCount <= 4 ? 'hlasy' : 'hlasů'})
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tlačítko pro rozbalení komentářů -->
+              <div class="mt-3 flex items-center justify-between">
+                <button
+                  type="button"
+                  data-toggle-comments="${idea.id}"
+                  class="toggle-comments-btn inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 py-1 px-2 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                >
+                  <span>💬 Poznámky z redakce (${commentsList.length})</span>
+                  <svg class="w-3.5 h-3.5 transition-transform ${isCommentsOpen ? 'rotate-180' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Rozbalovací sekce komentářů -->
+              <div class="${isCommentsOpen ? 'block' : 'hidden'} mt-3 space-y-2.5">
+                ${commentsList.length > 0 ? `<div class="space-y-2 max-h-48 overflow-y-auto pr-1">${commentsHTML}</div>` : `<p class="text-xs text-slate-400 italic">Zatím žádné poznámky. Přidej první postřeh!</p>`}
+                
+                <form data-comment-form="${idea.id}" class="comment-form flex flex-col sm:flex-row gap-2 pt-1">
+                  <input type="text" name="commentAuthor" placeholder="Tvé jméno" maxlength="30" required
+                    class="sm:w-1/3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-duck-500 outline-none" />
+                  <div class="flex-1 flex gap-1.5">
+                    <input type="text" name="commentText" placeholder="Napiš krátký komentář..." maxlength="220" required
+                      class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-duck-500 outline-none" />
+                    <button type="submit" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0 cursor-pointer">
+                      Poslat
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      attachCardListeners();
+    }
+
+    /**
+     * Připojí interaktivní události ke kartám (hover efekt kachniček, hlasování, mazání, komentáře)
+     */
+    function attachCardListeners() {
+      // Hover a kliknutí na kachničky
+      document.querySelectorAll('.duck-rating-row').forEach((row) => {
+        const buttons = Array.from(row.querySelectorAll('.duck-btn'));
+        const ideaId = row.dataset.ideaId;
+
+        buttons.forEach((btn, idx) => {
+          btn.addEventListener('mouseenter', () => {
+            buttons.forEach((b, bIdx) => {
+              const shouldHighlight = bIdx <= idx;
+              b.innerHTML = renderDuckSVG(shouldHighlight);
+              b.classList.toggle('opacity-100', shouldHighlight);
+              b.classList.toggle('opacity-50', !shouldHighlight);
+              if (bIdx === idx) {
+                b.classList.remove('is-hovered');
+                void b.offsetWidth; // restart animace
+                b.classList.add('is-hovered');
+              }
+            });
+          });
+
+          btn.addEventListener('click', () => {
+            const ratingValue = Number(btn.dataset.value);
+            handleVote(ideaId, ratingValue);
+          });
+        });
+
+        row.addEventListener('mouseleave', () => {
+          const idea = state.ideas.find(item => item.id === ideaId);
+          if (!idea) return;
+          const stats = getIdeaStats(idea);
+          const currentActive = idea.userVote !== null ? idea.userVote : Math.round(stats.average);
+
+          buttons.forEach((b, bIdx) => {
+            const isFilled = bIdx + 1 <= currentActive;
+            b.innerHTML = renderDuckSVG(isFilled);
+            b.classList.toggle('opacity-100', isFilled);
+            b.classList.toggle('opacity-65', !isFilled);
+            b.classList.remove('is-hovered');
+          });
+        });
+      });
+
+      // Smazání nápadu
+      document.querySelectorAll('.delete-idea-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.deleteId;
+          const idea = state.ideas.find(i => i.id === id);
+          if (!idea) return;
+
+          const confirmed = await showConfirm(
+            'Smazat nápad?',
+            `Opravdu chceš odstranit návrh „${idea.title}“ včetně všech nasbíraných kachniček?`,
+            'Ano, smazat'
+          );
+
+          if (confirmed) {
+            state.ideas = state.ideas.filter(i => i.id !== id);
+            saveData();
+            renderIdeas();
+            showToast('Nápad byl odstraněn.', 'info');
+          }
+        });
+      });
+
+      // Rozbalení / sbalení komentářů
+      document.querySelectorAll('.toggle-comments-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.toggleComments;
+          state.openComments[id] = !state.openComments[id];
+          renderIdeas();
+        });
+      });
+
+      // Odeslání nového komentáře
+      document.querySelectorAll('.comment-form').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = form.dataset.commentForm;
+          const authorInput = form.querySelector('input[name="commentAuthor"]');
+          const textInput = form.querySelector('input[name="commentText"]');
+
+          const author = authorInput.value.trim();
+          const text = textInput.value.trim();
+          if (!author || !text) return;
+
+          const idea = state.ideas.find(i => i.id === id);
+          if (!idea) return;
+
+          if (!Array.isArray(idea.comments)) idea.comments = [];
+          idea.comments.push({
+            id: 'c-' + Date.now(),
+            author,
+            text,
+            createdAt: Date.now()
+          });
+
+          // Zapamatujeme si jméno přispěvatele pro pohodlnější další psaní
+          localStorage.setItem('spolecenska_redakce_last_author', author);
+
+          state.openComments[id] = true;
+          saveData();
+          renderIdeas();
+          showToast('Poznámka byla přidána k nápadu.', 'success');
+        });
+
+        // Předvyplnění posledního použitého jména
+        const savedAuthor = localStorage.getItem('spolecenska_redakce_last_author');
+        if (savedAuthor) {
+          const authorInput = form.querySelector('input[name="commentAuthor"]');
+          if (authorInput && !authorInput.value) authorInput.value = savedAuthor;
+        }
+      });
+    }
+
+    /**
+     * Zpracuje udělení kachniček (1–5) a přehraje zvuk
+     */
+    function handleVote(ideaId, ratingValue) {
+      const idea = state.ideas.find(i => i.id === ideaId);
+      if (!idea) return;
+
+      const isUpdate = idea.userVote !== null;
+      idea.userVote = ratingValue;
+
+      // Výška kváknutí roste podle počtu udělených kachniček
+      playQuackSound(0.88 + ratingValue * 0.06);
+
+      saveData();
+      renderIdeas();
+
+      const duckWord = ratingValue === 1 ? 'kachničku' : ratingValue < 5 ? 'kachničky' : 'kachniček';
+      showToast(
+        isUpdate
+          ? `Hodnocení upraveno na ${ratingValue} ${duckWord}!`
+          : `Udělil(a) jsi ${ratingValue} ${duckWord}!`,
+        'success'
+      );
+    }
+
+    /**
+     * Inicializace všech globálních posluchačů událostí
+     */
+    function initEvents() {
+      // Rozbalení / sbalení formuláře pro nový nápad
+      const newIdeaPanel = document.getElementById('new-idea-panel');
+      const toggleFormBtn = document.getElementById('toggle-form-btn');
+      const closeFormBtn = document.getElementById('close-form-btn');
+      const cancelFormBtn = document.getElementById('cancel-form-btn');
+      const toggleFormIcon = document.getElementById('toggle-form-icon');
+
+      const setFormOpen = (open) => {
+        if (open) {
+          newIdeaPanel.classList.remove('hidden');
+          toggleFormIcon.classList.add('rotate-45');
+          const savedAuthor = localStorage.getItem('spolecenska_redakce_last_author');
+          const authorField = document.getElementById('idea-author');
+          if (savedAuthor && !authorField.value) authorField.value = savedAuthor;
+          document.getElementById('idea-title').focus();
+        } else {
+          newIdeaPanel.classList.add('hidden');
+          toggleFormIcon.classList.remove('rotate-45');
+        }
+      };
+
+      toggleFormBtn.addEventListener('click', () => {
+        const isCurrentlyHidden = newIdeaPanel.classList.contains('hidden');
+        setFormOpen(isCurrentlyHidden);
+      });
+      closeFormBtn.addEventListener('click', () => setFormOpen(false));
+      cancelFormBtn.addEventListener('click', () => setFormOpen(false));
+
+      // Odeslání formuláře nového nápadu
+      const ideaForm = document.getElementById('idea-form');
+      ideaForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const title = document.getElementById('idea-title').value.trim();
+        const author = document.getElementById('idea-author').value.trim();
+        const category = document.getElementById('idea-category').value;
+        const budgetEl = document.querySelector('input[name="idea-budget"]:checked');
+        const budget = budgetEl ? budgetEl.value : '$$';
+        const description = document.getElementById('idea-description').value.trim();
+
+        if (!title || !author) {
+          showToast('Vyplň prosím název akce i své jméno.', 'warning');
+          return;
+        }
+
+        const newIdea = {
+          id: 'idea-' + Date.now(),
+          title,
+          author,
+          category,
+          budget,
+          description,
+          createdAt: Date.now(),
+          isCustom: true,
+          baseVotesSum: 0,
+          baseVotesCount: 0,
+          userVote: 5, // Autor svůj vlastní nápad automaticky podpoří 5 kachničkami (může změnit)
+          comments: []
+        };
+
+        localStorage.setItem('spolecenska_redakce_last_author', author);
+        state.ideas.unshift(newIdea);
+        saveData();
+
+        ideaForm.reset();
+        setFormOpen(false);
+        playQuackSound(1.18);
+        renderIdeas();
+        showToast('Nový nápad byl přidán na nástěnku!', 'success');
+      });
+
+      // Přepínání zvuku kvákání
+      const toggleSound = () => {
+        state.soundEnabled = !state.soundEnabled;
+        localStorage.setItem(SOUND_PREF_KEY, String(state.soundEnabled));
+        updateSoundUI();
+        if (state.soundEnabled) {
+          playQuackSound(1.05);
+          showToast('Kvákání při hlasování zapnuto.', 'info');
+        } else {
+          showToast('Zvuk kvákání ztlumen.', 'info');
+        }
+      };
+
+      document.getElementById('sound-toggle-desktop').addEventListener('click', toggleSound);
+      document.getElementById('sound-toggle-mobile').addEventListener('click', toggleSound);
+
+      // Filtrování podle kategorií
+      document.querySelectorAll('.cat-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedCategory = btn.dataset.category;
+          document.querySelectorAll('.cat-filter-btn').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('bg-slate-900', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('bg-slate-100', !active);
+            b.classList.toggle('text-slate-700', !active);
+          });
+          renderIdeas();
+        });
+      });
+
+      // Fulltextové vyhledávání
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+
+      searchInput.addEventListener('input', () => {
+        state.searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+        renderIdeas();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        renderIdeas();
+      });
+
+      // Řazení
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderIdeas();
+      });
+
+      // Reset filtrů v prázdném stavu
+      document.getElementById('reset-filters-btn').addEventListener('click', () => {
+        state.selectedCategory = 'ALL';
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        document.querySelectorAll('.cat-filter-btn').forEach((b) => {
+          const active = b.dataset.category === 'ALL';
+          b.classList.toggle('bg-slate-900', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-slate-100', !active);
+          b.classList.toggle('text-slate-700', !active);
+        });
+        renderIdeas();
+      });
+
+      // Export do JSON (pro GitHub / sdílení v redakci)
+      document.getElementById('export-json-btn').addEventListener('click', () => {
+        const exportPayload = {
+          portal: 'Společenská redakce – Teambuilding portál',
+          exportedAt: new Date().toISOString(),
+          ideas: state.ideas
+        };
+        const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `redakce-teambuilding-${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Nápady byly exportovány do souboru JSON.', 'success');
+      });
+
+      // Import ze souboru JSON
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const parsed = JSON.parse(event.target.result);
+            const importedIdeas = Array.isArray(parsed) ? parsed : parsed.ideas;
+
+            if (!Array.isArray(importedIdeas)) {
+              throw new Error('Neplatný formát JSON');
+            }
+
+            // Základní validace položek
+            const sanitized = importedIdeas
+              .filter(item => item && typeof item.title === 'string' && item.title.trim() !== '')
+              .map((item, index) => ({
+                id: item.id || `imported-${Date.now()}-${index}`,
+                title: String(item.title).slice(0, 100),
+                author: String(item.author || 'Redakce').slice(0, 50),
+                category: String(item.category || 'Kultura & Hry'),
+                budget: ['$', '$$', '$$$'].includes(item.budget) ? item.budget : '$$',
+                description: String(item.description || ''),
+                createdAt: Number(item.createdAt) || Date.now(),
+                isCustom: !!item.isCustom,
+                baseVotesSum: Number(item.baseVotesSum) || 0,
+                baseVotesCount: Number(item.baseVotesCount) || 0,
+                userVote: typeof item.userVote === 'number' && item.userVote >= 1 && item.userVote <= 5 ? item.userVote : null,
+                comments: Array.isArray(item.comments) ? item.comments : []
+              }));
+
+            if (sanitized.length === 0) {
+              throw new Error('Soubor neobsahuje žádné platné nápady.');
+            }
+
+            state.ideas = sanitized;
+            saveData();
+            renderIdeas();
+            playQuackSound(1.1);
+            showToast(`Úspěšně načteno ${sanitized.length} nápadů z JSON!`, 'success');
+          } catch (err) {
+            showToast('Chyba při načítání JSON souboru. Zkontroluj jeho formát.', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Obnovení výchozích ukázkových dat
+      document.getElementById('reset-demo-btn').addEventListener('click', async () => {
+        const confirmed = await showConfirm(
+          'Obnovit ukázková data?',
+          'Tímto přepíšeš aktuální seznam nápadů a obnovíš původní 4 redakční návrhy.',
+          'Obnovit data'
+        );
+        if (confirmed) {
+          state.ideas = JSON.parse(JSON.stringify(DEFAULT_IDEAS));
+          saveData();
+          renderIdeas();
+          playQuackSound(0.95);
+          showToast('Ukázková data redakce byla obnovena.', 'info');
+        }
+      });
+    }
+
+    // Spuštění po načtení stránky
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      initEvents();
+      renderIdeas();
+    });
+  </script>
+</body>
+</html>
