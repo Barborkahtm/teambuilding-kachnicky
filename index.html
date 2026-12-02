@@ -142,7 +142,7 @@
   </main>
 
   <script>
-    const SUPABASE_URL = 'https://edwjfqrniubfhvrkuxmys.supabase.co';
+    const SUPABASE_URL = 'https://edwjtqmiubfhhrluxmys.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_bMkmbp7gw8nADFupaqIj1Q_EvXRtg0m';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -178,7 +178,7 @@
     }
 
     function esc(s) {
-      return String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+      return String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,''');
     }
 
     function setAlert(msg) {
@@ -236,8 +236,9 @@
       load(false);
     }
 
-    async function delIdea(id, title) {
-      if (!confirm('Smazat nápad „' + title + '“?')) return;
+    async function delIdea(id) {
+      const item = ideas.find(x => x.id === id);
+      if (!confirm('Smazat nápad „' + (item ? item.title : '') + '“?')) return;
       await db.from('ideas').delete().eq('id', id);
       load(false);
     }
@@ -290,7 +291,7 @@
               </div>
               <div class="card-foot">
                 <button class="btn btn-sm" onclick="toggleCom('${esc(i.id)}')">💬 Poznámky (${i.comments.length})</button>
-                <button class="btn btn-sm" onclick="delIdea('${esc(i.id)}','${esc(i.title)}')">Smazat</button>
+                <button class="btn btn-sm" onclick="delIdea('${esc(i.id)}')">Smazat</button>
               </div>
               <div class="comments ${openCom.has(i.id) ? 'open' : ''}" id="com-${esc(i.id)}">
                 ${coms || '<div style="font-size:0.8rem;color:#5c6672;">Zatím žádné poznámky.</div>'}
