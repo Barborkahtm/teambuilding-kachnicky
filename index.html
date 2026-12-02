@@ -4,109 +4,348 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Společenská redakce – Teambuilding portál</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root {
-      --bg: #fdfbf7;
-      --surface: #ffffff;
-      --surface-alt: #f6f2e9;
-      --text: #1e242b;
-      --text-muted: #5c6672;
-      --border: #e6dfd3;
-      --accent: #f59e0b;
-      --accent-dark: #d97706;
-      --accent-soft: #fef3c7;
-      --green: #15803d;
-      --green-bg: #dcfce7;
-      --red: #b91c1c;
-      --red-bg: #fee2e2;
-      --shadow-sm: 0 2px 8px rgba(30, 36, 43, 0.05);
-      --shadow-md: 0 10px 25px rgba(30, 36, 43, 0.08);
-      --radius: 16px;
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fdfbf7; color: #1e242b; line-height: 1.5; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    header { background: #fff; border-bottom: 1px solid #e6dfd3; padding: 18px 0; position: sticky; top: 0; z-index: 10; }
+    .header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 44px; height: 44px; background: #fef3c7; border: 1px solid #fde68a; border-radius: 12px; display: grid; place-items: center; font-size: 24px; }
+    h1 { font-size: 1.35rem; }
+    .sub { font-size: 0.85rem; color: #5c6672; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge { padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #dcfce7; color: #15803d; }
+    .badge.err { background: #fee2e2; color: #b91c1c; }
+    .btn { padding: 9px 15px; border-radius: 10px; border: 1px solid #e6dfd3; background: #fff; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    .btn:hover { background: #f6f2e9; }
+    .btn-primary { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+    .btn-primary:hover { background: #d97706; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+    .alert { background: #fee2e2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 16px; border-radius: 12px; margin-top: 18px; display: none; font-size: 0.9rem; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+    .stat { background: #fff; border: 1px solid #e6dfd3; border-radius: 14px; padding: 14px 18px; }
+    .stat-lbl { font-size: 0.75rem; text-transform: uppercase; color: #5c6672; font-weight: 700; }
+    .stat-val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .panel { background: #fff; border: 2px solid #fde68a; border-radius: 16px; padding: 20px; margin-bottom: 20px; display: none; }
+    .panel.open { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid #e6dfd3; border-radius: 10px; font-family: inherit; font-size: 0.9rem; background: #fdfbf7; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: 18px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid #e6dfd3; background: #fff; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: #5c6672; }
+    .chip.active { background: #1e242b; color: #fff; border-color: #1e242b; }
+    .filters { display: flex; gap: 8px; }
+    .filters input, .filters select { width: auto; background: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; padding-bottom: 40px; }
+    .card { background: #fff; border: 1px solid #e6dfd3; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .meta { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.78rem; font-weight: 700; }
+    .cat { background: #f6f2e9; padding: 3px 9px; border-radius: 7px; }
+    .bud { background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 7px; }
+    .card h3 { font-size: 1.15rem; margin-bottom: 4px; }
+    .author { font-size: 0.8rem; color: #5c6672; margin-bottom: 10px; }
+    .desc { font-size: 0.9rem; color: #333c47; white-space: pre-line; }
+    .duck-box { background: #fdfbf7; border: 1px solid #e6dfd3; border-radius: 12px; padding: 10px 12px; }
+    .duck-row { display: flex; align-items: center; justify-content: space-between; }
+    .duck-btn { background: none; border: none; font-size: 1.45rem; cursor: pointer; opacity: 0.28; filter: grayscale(100%); transition: transform 0.12s; padding: 2px; }
+    .duck-btn.on { opacity: 1; filter: none; }
+    .duck-btn:hover { transform: scale(1.2); opacity: 1; filter: none; }
+    .duck-info { text-align: right; font-size: 0.78rem; color: #5c6672; }
+    .duck-info strong { display: block; font-size: 0.92rem; color: #1e242b; }
+    .card-foot { border-top: 1px solid #e6dfd3; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; }
+    .comments { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e6dfd3; display: none; }
+    .comments.open { display: block; }
+    .c-item { background: #fdfbf7; padding: 7px 10px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 6px; }
+    .c-form { display: flex; gap: 6px; margin-top: 8px; }
+    .empty { grid-column: 1 / -1; text-align: center; padding: 40px; background: #fff; border: 1px dashed #e6dfd3; border-radius: 16px; color: #5c6672; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-row">
+      <div class="brand">
+        <div class="logo">🦆</div>
+        <div>
+          <h1>Společenská redakce</h1>
+          <div class="sub">Teambuilding portál & kachničkové hlasování</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span id="statusBadge" class="badge">Připojování...</span>
+        <button id="soundBtn" class="btn btn-sm">🔊 Kvák: ZAP</button>
+        <button id="newBtn" class="btn btn-primary">+ Přidat nápad</button>
+      </div>
+    </div>
+  </header>
 
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+  <main class="container">
+    <div id="alertBox" class="alert"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-lbl">Návrhů v redakci</div><div class="stat-val" id="stIdeas">0</div></div>
+      <div class="stat"><div class="stat-lbl">Rozdaných kachniček</div><div class="stat-val" id="stDucks">0 🦆</div></div>
+      <div class="stat"><div class="stat-lbl">Aktuální favorit</div><div class="stat-val" id="stTop" style="font-size:1rem;">—</div></div>
+    </div>
+
+    <section id="formPanel" class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>Nový návrh na teambuilding</h2>
+        <button type="button" id="closeForm" class="btn btn-sm">Zavřít</button>
+      </div>
+      <form id="ideaForm" class="form-grid">
+        <div><label>Název akce *</label><input id="fTitle" required placeholder="Např. Sjezd Sázavy" /></div>
+        <div><label>Vaše jméno *</label><input id="fAuthor" required placeholder="Např. Jana" /></div>
+        <div>
+          <label>Kategorie</label>
+          <select id="fCat">
+            <option>Adrenalin & Příroda</option>
+            <option>Gastro & Degustace</option>
+            <option>Kultura & Hry</option>
+            <option>Pohoda & Wellness</option>
+          </select>
+        </div>
+        <div>
+          <label>Rozpočet</label>
+          <select id="fBud">
+            <option value="$">$ (Nízký)</option>
+            <option value="$$" selected>$$ (Střední)</option>
+            <option value="$$$">$$$ (Vyšší)</option>
+          </select>
+        </div>
+        <div class="full"><label>Popis plánu *</label><textarea id="fDesc" rows="3" required placeholder="Kam pojedeme a co tam budeme dělat..."></textarea></div>
+        <div class="full" style="text-align:right;"><button type="submit" id="subBtn" class="btn btn-primary">Zveřejnit pro celou redakci</button></div>
+      </form>
+    </section>
+
+    <div class="controls">
+      <div class="chips" id="chips">
+        <button class="chip active" data-c="Vše">Vše</button>
+        <button class="chip" data-c="Adrenalin & Příroda">Adrenalin & Příroda</button>
+        <button class="chip" data-c="Gastro & Degustace">Gastro & Degustace</button>
+        <button class="chip" data-c="Kultura & Hry">Kultura & Hry</button>
+        <button class="chip" data-c="Pohoda & Wellness">Pohoda & Wellness</button>
+      </div>
+      <div class="filters">
+        <input type="search" id="qSearch" placeholder="Hledat..." />
+        <select id="qSort">
+          <option value="ducks">Nejvíce kachniček</option>
+          <option value="avg">Nejvyšší průměr</option>
+          <option value="new">Nejnovější</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="grid" class="grid"><div class="empty">Načítám nápady...</div></div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://edwjfqrniubfhvrkuxmys.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_bMkmbp7gw8nADFupaqIj1Q_EvXRtg0m';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let voterId = localStorage.getItem('redakce_vid') || ('v_' + Math.random().toString(36).slice(2));
+    localStorage.setItem('redakce_vid', voterId);
+
+    let ideas = [];
+    let cat = 'Vše';
+    let q = '';
+    let sort = 'ducks';
+    let sound = true;
+    const openCom = new Set();
+
+    const SEEDS = [
+      { id: 's1', title: 'Degustace na Pálavě & sklípek', author: 'Redakční rada', category: 'Gastro & Degustace', budget: '$$', description: 'Procházka přes Děvičky do Pavlova a večerní degustace vín.', votes: [{ voterId: 'a', score: 5 }], comments: [] },
+      { id: 's2', title: 'Únikovka v centru + večeře', author: 'Terka', category: 'Kultura & Hry', budget: '$$', description: 'Dva týmy proti sobě v únikové hře a pak společný burger.', votes: [{ voterId: 'b', score: 4 }], comments: [] },
+      { id: 's3', title: 'Sjíždění Sázavy na kánoích', author: 'Honza', category: 'Adrenalin & Příroda', budget: '$', description: 'Z Týnce do Pikovic, večer oheň a kytara.', votes: [{ voterId: 'c', score: 5 }], comments: [] }
+    ];
+
+    function quack() {
+      if (!sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(320, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.14);
+        g.gain.setValueAtTime(0.15, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.16);
+      } catch (e) {}
     }
 
-    h1, h2, h3 {
-      font-family: 'Fraunces', Georgia, serif;
-      letter-spacing: -0.02em;
+    function esc(s) {
+      return String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
     }
 
-    .container {
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 0 20px;
+    function setAlert(msg) {
+      const el = document.getElementById('alertBox');
+      el.innerHTML = msg || '';
+      el.style.display = msg ? 'block' : 'none';
     }
 
-    /* Header */
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 20px 0;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+    async function load(seed = false) {
+      const { data, error } = await db.from('ideas').select('*').order('created_at', { ascending: false });
+      const badge = document.getElementById('statusBadge');
+      if (error) {
+        badge.textContent = 'Chyba databáze';
+        badge.classList.add('err');
+        setAlert('Chyba připojení k Supabase: ' + esc(error.message));
+        return;
+      }
+      badge.textContent = 'Sdíleno online';
+      badge.classList.remove('err');
+      setAlert('');
+
+      if ((!data || data.length === 0) && seed) {
+        const { error: insErr } = await db.from('ideas').insert(SEEDS);
+        if (!insErr) return load(false);
+      }
+      ideas = (data || []).map(r => ({ ...r, votes: r.votes || [], comments: r.comments || [] }));
+      render();
     }
 
-    .header-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+    function stats(votes) {
+      let total = 0, mine = 0;
+      (votes || []).forEach(v => {
+        total += Number(v.score || 0);
+        if (v.voterId === voterId) mine = Number(v.score || 0);
+      });
+      const count = (votes || []).length;
+      return { total, count, avg: count ? total / count : 0, mine };
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
+    async function vote(id, score) {
+      quack();
+      const { data } = await db.from('ideas').select('votes').eq('id', id).single();
+      const list = ((data && data.votes) || []).filter(v => v.voterId !== voterId);
+      list.push({ voterId, score });
+      await db.from('ideas').update({ votes: list }).eq('id', id);
+      load(false);
     }
 
-    .brand-logo {
-      width: 48px;
-      height: 48px;
-      background: var(--accent-soft);
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      border: 1px solid #fde68a;
-      flex-shrink: 0;
+    async function addComment(id, author, text) {
+      localStorage.setItem('redakce_author', author);
+      const { data } = await db.from('ideas').select('comments').eq('id', id).single();
+      const list = [...((data && data.comments) || []), { author, text }];
+      await db.from('ideas').update({ comments: list }).eq('id', id);
+      openCom.add(id);
+      load(false);
     }
 
-    .brand h1 {
-      font-size: 1.5rem;
-      line-height: 1.2;
+    async function delIdea(id, title) {
+      if (!confirm('Smazat nápad „' + title + '“?')) return;
+      await db.from('ideas').delete().eq('id', id);
+      load(false);
     }
 
-    .brand p {
-      font-size: 0.875rem;
-      color: var(--text-muted);
+    function render() {
+      let allDucks = 0, top = null, topVal = 0;
+      ideas.forEach(i => {
+        const s = stats(i.votes);
+        allDucks += s.total;
+        if (s.total > topVal) { topVal = s.total; top = i; }
+      });
+      document.getElementById('stIdeas').textContent = ideas.length;
+      document.getElementById('stDucks').textContent = allDucks + ' 🦆';
+      document.getElementById('stTop').textContent = top ? `${top.title} (${topVal} 🦆)` : 'Zatím bez hlasů';
+
+      let list = ideas.filter(i => (cat === 'Vše' || i.category === cat) && (!q || (i.title + i.description + i.author).toLowerCase().includes(q.toLowerCase())));
+      list.sort((a, b) => {
+        const sa = stats(a.votes), sb = stats(b.votes);
+        if (sort === 'ducks') return sb.total - sa.total;
+        if (sort === 'avg') return sb.avg - sa.avg;
+        return 0;
+      });
+
+      const grid = document.getElementById('grid');
+      if (!list.length) {
+        grid.innerHTML = '<div class="empty">Zatím tu nic není. Klikněte nahoře na <strong>+ Přidat nápad</strong>!</div>';
+        return;
+      }
+
+      const savedName = localStorage.getItem('redakce_author') || '';
+      grid.innerHTML = list.map(i => {
+        const s = stats(i.votes);
+        const active = s.mine || Math.round(s.avg);
+        const ducks = [1, 2, 3, 4, 5].map(n => `<button class="duck-btn ${n <= active ? 'on' : ''}" onclick="vote('${esc(i.id)}',${n})">🦆</button>`).join('');
+        const coms = i.comments.map(c => `<div class="c-item"><strong>${esc(c.author)}:</strong> ${esc(c.text)}</div>`).join('');
+        return `
+          <div class="card">
+            <div>
+              <div class="meta"><span class="cat">${esc(i.category)}</span><span class="bud">${esc(i.budget)}</span></div>
+              <h3>${esc(i.title)}</h3>
+              <div class="author">Navrhl/a: <strong>${esc(i.author)}</strong></div>
+              <div class="desc">${esc(i.description)}</div>
+            </div>
+            <div>
+              <div class="duck-box">
+                <div class="duck-row">
+                  <div>${ducks}</div>
+                  <div class="duck-info"><strong>${s.total} 🦆</strong><span>${s.count ? `průměr ${s.avg.toFixed(1)} (${s.count}×)` : 'nehodnoceno'}</span></div>
+                </div>
+              </div>
+              <div class="card-foot">
+                <button class="btn btn-sm" onclick="toggleCom('${esc(i.id)}')">💬 Poznámky (${i.comments.length})</button>
+                <button class="btn btn-sm" onclick="delIdea('${esc(i.id)}','${esc(i.title)}')">Smazat</button>
+              </div>
+              <div class="comments ${openCom.has(i.id) ? 'open' : ''}" id="com-${esc(i.id)}">
+                ${coms || '<div style="font-size:0.8rem;color:#5c6672;">Zatím žádné poznámky.</div>'}
+                <form class="c-form" onsubmit="event.preventDefault(); addComment('${esc(i.id)}', this.a.value, this.t.value);">
+                  <input name="a" value="${esc(savedName)}" placeholder="Jméno" required style="width:35%;" />
+                  <input name="t" placeholder="Komentář..." required style="width:65%;" />
+                  <button class="btn btn-sm btn-primary">+</button>
+                </form>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
     }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+    function toggleCom(id) {
+      if (openCom.has(id)) openCom.delete(id); else openCom.add(id);
+      document.getElementById('com-' + id).classList.toggle('open');
     }
 
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 9
+    document.getElementById('newBtn').onclick = () => {
+      document.getElementById('formPanel').classList.toggle('open');
+      const n = localStorage.getItem('redakce_author');
+      if (n && !document.getElementById('fAuthor').value) document.getElementById('fAuthor').value = n;
+    };
+    document.getElementById('closeForm').onclick = () => document.getElementById('formPanel').classList.remove('open');
+    document.getElementById('soundBtn').onclick = (e) => { sound = !sound; e.target.textContent = sound ? '🔊 Kvák: ZAP' : '🔇 Kvák: VYP'; };
+    document.querySelectorAll('#chips .chip').forEach(b => b.onclick = () => {
+      document.querySelectorAll('#chips .chip').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); cat = b.dataset.c; render();
+    });
+    document.getElementById('qSearch').oninput = (e) => { q = e.target.value; render(); };
+    document.getElementById('qSort').onchange = (e) => { sort = e.target.value; render(); };
+
+    document.getElementById('ideaForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const author = document.getElementById('fAuthor').value.trim();
+      localStorage.setItem('redakce_author', author);
+      await db.from('ideas').insert([{
+        id: 'id_' + Date.now(),
+        title: document.getElementById('fTitle').value.trim(),
+        author,
+        category: document.getElementById('fCat').value,
+        budget: document.getElementById('fBud').value,
+        description: document.getElementById('fDesc').value.trim(),
+        votes: [],
+        comments: []
+      }]);
+      e.target.reset();
+      document.getElementById('formPanel').classList.remove('open');
+      quack();
+      load(false);
+    };
+
+    db.channel('live').on('postgres_changes', { event: '*', schema: 'public', table: 'ideas' }, () => load(false)).subscribe();
+    load(true);
+  </script>
+</body>
+</html>
