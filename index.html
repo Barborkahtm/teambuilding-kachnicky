@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Společenská redakce – Teambuilding portál</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fdfbf7; color: #1e242b; line-height: 1.5; }
@@ -142,9 +141,8 @@
   </main>
 
   <script>
-    const SUPABASE_URL = 'https://edwjtqmiubfhhrluxmys.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_bMkmbp7gw8nADFupaqIj1Q_EvXRtg0m';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const API_URL = 'https://edwjtqmiubfhhrluxmys.supabase.co/rest/v1';
+    const API_KEY = 'sb_publishable_bMkmbp7gw8nADFupaqIj1Q_EvXRtg0m';
 
     let voterId = localStorage.getItem('redakce_vid') || ('v_' + Math.random().toString(36).slice(2));
     localStorage.setItem('redakce_vid', voterId);
@@ -161,6 +159,36 @@
       { id: 's2', title: 'Únikovka v centru + večeře', author: 'Terka', category: 'Kultura & Hry', budget: '$$', description: 'Dva týmy proti sobě v únikové hře a pak společný burger.', votes: [{ voterId: 'b', score: 4 }], comments: [] },
       { id: 's3', title: 'Sjíždění Sázavy na kánoích', author: 'Honza', category: 'Adrenalin & Příroda', budget: '$', description: 'Z Týnce do Pikovic, večer oheň a kytara.', votes: [{ voterId: 'c', score: 5 }], comments: [] }
     ];
+
+    async function dbFetch(path, options = {}) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const res = await fetch(API_URL + path, {
+          ...options,
+          signal: controller.signal,
+          headers: {
+            'apikey': API_KEY,
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+          }
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        if (!res.ok) {
+          throw new Error((data && data.message) || text || ('HTTP ' + res.status));
+        }
+        return data;
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          throw new Error('Databáze neodpověděla do 10 sekund.');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     function quack() {
       if (!sound) return;
@@ -188,24 +216,29 @@
     }
 
     async function load(seed = false) {
-      const { data, error } = await db.from('ideas').select('*').order('created_at', { ascending: false });
       const badge = document.getElementById('statusBadge');
-      if (error) {
+      try {
+        const data = await dbFetch('/ideas?select=*&order=created_at.desc');
+        badge.textContent = 'Sdíleno online';
+        badge.classList.remove('err');
+        setAlert('');
+
+        if ((!data || data.length === 0) && seed) {
+          await dbFetch('/ideas', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=representation' },
+            body: JSON.stringify(SEEDS)
+          });
+          return load(false);
+        }
+        ideas = (data || []).map(r => ({ ...r, votes: r.votes || [], comments: r.comments || [] }));
+        render();
+      } catch (err) {
         badge.textContent = 'Chyba databáze';
         badge.classList.add('err');
-        setAlert('Chyba připojení k Supabase: ' + esc(error.message));
-        return;
+        setAlert('Chyba připojení k databázi: ' + esc(err.message));
+        document.getElementById('grid').innerHTML = '<div class="empty">Nepodařilo se načíst data z databáze.</div>';
       }
-      badge.textContent = 'Sdíleno online';
-      badge.classList.remove('err');
-      setAlert('');
-
-      if ((!data || data.length === 0) && seed) {
-        const { error: insErr } = await db.from('ideas').insert(SEEDS);
-        if (!insErr) return load(false);
-      }
-      ideas = (data || []).map(r => ({ ...r, votes: r.votes || [], comments: r.comments || [] }));
-      render();
     }
 
     function stats(votes) {
@@ -220,27 +253,47 @@
 
     async function vote(id, score) {
       quack();
-      const { data } = await db.from('ideas').select('votes').eq('id', id).single();
-      const list = ((data && data.votes) || []).filter(v => v.voterId !== voterId);
-      list.push({ voterId, score });
-      await db.from('ideas').update({ votes: list }).eq('id', id);
-      load(false);
+      try {
+        const rows = await dbFetch('/ideas?id=eq.' + encodeURIComponent(id) + '&select=votes');
+        const current = (rows && rows[0] && rows[0].votes) || [];
+        const list = current.filter(v => v.voterId !== voterId);
+        list.push({ voterId, score });
+        await dbFetch('/ideas?id=eq.' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ votes: list })
+        });
+        load(false);
+      } catch (err) {
+        setAlert('Nepodařilo se uložit hlas: ' + esc(err.message));
+      }
     }
 
     async function addComment(id, author, text) {
       localStorage.setItem('redakce_author', author);
-      const { data } = await db.from('ideas').select('comments').eq('id', id).single();
-      const list = [...((data && data.comments) || []), { author, text }];
-      await db.from('ideas').update({ comments: list }).eq('id', id);
-      openCom.add(id);
-      load(false);
+      try {
+        const rows = await dbFetch('/ideas?id=eq.' + encodeURIComponent(id) + '&select=comments');
+        const current = (rows && rows[0] && rows[0].comments) || [];
+        const list = [...current, { author, text }];
+        await dbFetch('/ideas?id=eq.' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ comments: list })
+        });
+        openCom.add(id);
+        load(false);
+      } catch (err) {
+        setAlert('Nepodařilo se uložit komentář: ' + esc(err.message));
+      }
     }
 
     async function delIdea(id) {
       const item = ideas.find(x => x.id === id);
       if (!confirm('Smazat nápad „' + (item ? item.title : '') + '“?')) return;
-      await db.from('ideas').delete().eq('id', id);
-      load(false);
+      try {
+        await dbFetch('/ideas?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+        load(false);
+      } catch (err) {
+        setAlert('Nepodařilo se smazat nápad: ' + esc(err.message));
+      }
     }
 
     function render() {
@@ -327,26 +380,39 @@
 
     document.getElementById('ideaForm').onsubmit = async (e) => {
       e.preventDefault();
-      const author = document.getElementById('fAuthor').value.trim();
-      localStorage.setItem('redakce_author', author);
-      await db.from('ideas').insert([{
-        id: 'id_' + Date.now(),
-        title: document.getElementById('fTitle').value.trim(),
-        author,
-        category: document.getElementById('fCat').value,
-        budget: document.getElementById('fBud').value,
-        description: document.getElementById('fDesc').value.trim(),
-        votes: [],
-        comments: []
-      }]);
-      e.target.reset();
-      document.getElementById('formPanel').classList.remove('open');
-      quack();
-      load(false);
+      const btn = document.getElementById('subBtn');
+      btn.disabled = true;
+      btn.textContent = 'Ukládám...';
+      try {
+        const author = document.getElementById('fAuthor').value.trim();
+        localStorage.setItem('redakce_author', author);
+        await dbFetch('/ideas', {
+          method: 'POST',
+          body: JSON.stringify([{
+            id: 'id_' + Date.now(),
+            title: document.getElementById('fTitle').value.trim(),
+            author,
+            category: document.getElementById('fCat').value,
+            budget: document.getElementById('fBud').value,
+            description: document.getElementById('fDesc').value.trim(),
+            votes: [],
+            comments: []
+          }])
+        });
+        e.target.reset();
+        document.getElementById('formPanel').classList.remove('open');
+        quack();
+        await load(false);
+      } catch (err) {
+        setAlert('Nepodařilo se přidat nápad: ' + esc(err.message));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Zveřejnit pro celou redakci';
+      }
     };
 
-    db.channel('live').on('postgres_changes', { event: '*', schema: 'public', table: 'ideas' }, () => load(false)).subscribe();
     load(true);
+    setInterval(() => load(false), 5000);
   </script>
 </body>
 </html>
