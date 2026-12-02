@@ -206,7 +206,10 @@
     }
 
     function esc(s) {
-      return String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,''');
+      // Entity musej zůstat zapsaný jako &amp;, &lt;, &gt; … – až se jednou
+      // rozklíčujou na & a <, rozbijou uvozovky a celý skript se neparuje
+      // (stránka zůstane viset na „Připojování…" a nic se nenahraje).
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     }
 
     function setAlert(msg) {
