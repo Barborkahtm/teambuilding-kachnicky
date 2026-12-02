@@ -81,7 +81,7 @@
   </header>
 
   <main class="container">
-    <div id="alertBox" class="alert"></div>
+    <div id="alertBox" class="alert" role="alert" aria-live="polite"></div>
 
     <div class="stats">
       <div class="stat"><div class="stat-lbl">Návrhů v redakci</div><div class="stat-val" id="stIdeas">0</div></div>
@@ -95,10 +95,10 @@
         <button type="button" id="closeForm" class="btn btn-sm">Zavřít</button>
       </div>
       <form id="ideaForm" class="form-grid">
-        <div><label>Název akce *</label><input id="fTitle" required placeholder="Např. Sjezd Sázavy" /></div>
-        <div><label>Vaše jméno *</label><input id="fAuthor" required placeholder="Např. Jana" /></div>
+        <div><label for="fTitle">Název akce *</label><input id="fTitle" required placeholder="Např. Sjezd Sázavy" /></div>
+        <div><label for="fAuthor">Vaše jméno *</label><input id="fAuthor" required placeholder="Např. Jana" /></div>
         <div>
-          <label>Kategorie</label>
+          <label for="fCat">Kategorie</label>
           <select id="fCat">
             <option>Adrenalin & Příroda</option>
             <option>Gastro & Degustace</option>
@@ -107,14 +107,14 @@
           </select>
         </div>
         <div>
-          <label>Rozpočet</label>
+          <label for="fBud">Rozpočet</label>
           <select id="fBud">
             <option value="$">$ (Nízký)</option>
             <option value="$$" selected>$$ (Střední)</option>
             <option value="$$$">$$$ (Vyšší)</option>
           </select>
         </div>
-        <div class="full"><label>Popis plánu *</label><textarea id="fDesc" rows="3" required placeholder="Kam pojedeme a co tam budeme dělat..."></textarea></div>
+        <div class="full"><label for="fDesc">Popis plánu *</label><textarea id="fDesc" rows="3" required placeholder="Kam pojedeme a co tam budeme dělat..."></textarea></div>
         <div class="full" style="text-align:right;"><button type="submit" id="subBtn" class="btn btn-primary">Zveřejnit pro celou redakci</button></div>
       </form>
     </section>
@@ -128,7 +128,7 @@
         <button class="chip" data-c="Pohoda & Wellness">Pohoda & Wellness</button>
       </div>
       <div class="filters">
-        <input type="search" id="qSearch" placeholder="Hledat..." />
+        <input type="search" id="qSearch" aria-label="Hledat v nápadech" placeholder="Hledat..." />
         <select id="qSort">
           <option value="ducks">Nejvíce kachniček</option>
           <option value="avg">Nejvyšší průměr</option>
@@ -144,8 +144,32 @@
     const API_URL = 'https://edwjtqmiubfhhrluxmys.supabase.co/rest/v1';
     const API_KEY = 'sb_publishable_bMkmbp7gw8nADFupaqIj1Q_EvXRtg0m';
 
-    let voterId = localStorage.getItem('redakce_vid') || ('v_' + Math.random().toString(36).slice(2));
-    localStorage.setItem('redakce_vid', voterId);
+    // localStorage umí vyhodit výjimku (soukromý režim, blokovaná data). Kdyby to
+    // spadlo už tady, žádný handler se nenaváže a stránka by zůstala viset na
+    // „Připojování…“ – přesně ten příznak, který řešil PR #1.
+    function storeGet(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val === null ? fallback : val;
+      } catch (e) { return fallback; }
+    }
+    function storeSet(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+    // ID stavěný jen z Date.now() se srazí při dvou odeslání ve stejné
+    // milisekundě (sloupec id je primární klíč, POST by spadl na duplicitě).
+    function newId(prefix) {
+      const raw = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+      return prefix + raw;
+    }
+
+    let voterId = storeGet('redakce_vid', '');
+    if (!voterId) {
+      voterId = newId('v_');
+      storeSet('redakce_vid', voterId);
+    }
 
     let ideas = [];
     let cat = 'Vše';
@@ -153,6 +177,12 @@
     let sort = 'ducks';
     let sound = true;
     const openCom = new Set();
+    // Rozepsaný text v komentářích. render() překresluje celý grid přes innerHTML,
+    // bez tohohle by se nedopsaný komentář při každém překreslení smazal.
+    const drafts = new Map();
+    // Zápisy do stejného řádku musí jít za sebou – čtení i zápis je jeden krok.
+    const writeQueue = new Map();
+    let lastFingerprint = null;
 
     const SEEDS = [
       { id: 's1', title: 'Degustace na Pálavě & sklípek', author: 'Redakční rada', category: 'Gastro & Degustace', budget: '$$', description: 'Procházka přes Děvičky do Pavlova a večerní degustace vín.', votes: [{ voterId: 'a', score: 5 }], comments: [] },
@@ -235,7 +265,13 @@
           return load(false);
         }
         ideas = (data || []).map(r => ({ ...r, votes: r.votes || [], comments: r.comments || [] }));
-        render();
+        // Když se od minula nic nezměnilo, grid vůbec nepřekreslujeme – zamezí se
+        // tím zbytečnýmu přepisování fokusu a rozepsaných komentářů.
+        const fingerprint = JSON.stringify(data || []);
+        if (fingerprint !== lastFingerprint) {
+          lastFingerprint = fingerprint;
+          render();
+        }
       } catch (err) {
         badge.textContent = 'Chyba databáze';
         badge.classList.add('err');
@@ -254,16 +290,30 @@
       return { total, count, avg: count ? total / count : 0, mine };
     }
 
+    // Hlasy i komentáře drží v jednom JSON sloupci, takže každý zápis musí celé
+    // pole nejdřív přečíst a celý ho zapsat zpátky. Zápisy na stejný nápad musí jít
+    // za sebou – dva najednou by se přepsaly a jeden hlas by byl ztracený.
+    function withIdeaLock(id, fn) {
+      const previous = writeQueue.get(id) || Promise.resolve();
+      // Předešlý pokus se ve frontě polyká i s chybou, aby jeden nezdařený zápis
+      // neblokoval všechno další; volající svou chybu dostane taky.
+      const next = previous.then(() => {}, () => {}).then(fn);
+      writeQueue.set(id, next.then(() => {}, () => {}));
+      return next;
+    }
+
     async function vote(id, score) {
       quack();
       try {
-        const rows = await dbFetch('/ideas?id=eq.' + encodeURIComponent(id) + '&select=votes');
-        const current = (rows && rows[0] && rows[0].votes) || [];
-        const list = current.filter(v => v.voterId !== voterId);
-        list.push({ voterId, score });
-        await dbFetch('/ideas?id=eq.' + encodeURIComponent(id), {
-          method: 'PATCH',
-          body: JSON.stringify({ votes: list })
+        await withIdeaLock(id, async () => {
+          const rows = await dbFetch('/ideas?id=eq.' + encodeURIComponent(id) + '&select=votes');
+          const current = (rows && rows[0] && rows[0].votes) || [];
+          const list = current.filter(v => v.voterId !== voterId);
+          list.push({ voterId, score });
+          await dbFetch('/ideas?id=eq.' + encodeURIComponent(id), {
+            method: 'PATCH',
+            body: JSON.stringify({ votes: list })
+          });
         });
         load(false);
       } catch (err) {
@@ -272,16 +322,21 @@
     }
 
     async function addComment(id, author, text) {
-      localStorage.setItem('redakce_author', author);
+      storeSet('redakce_author', author);
       try {
-        const rows = await dbFetch('/ideas?id=eq.' + encodeURIComponent(id) + '&select=comments');
-        const current = (rows && rows[0] && rows[0].comments) || [];
-        const list = [...current, { author, text }];
-        await dbFetch('/ideas?id=eq.' + encodeURIComponent(id), {
-          method: 'PATCH',
-          body: JSON.stringify({ comments: list })
+        await withIdeaLock(id, async () => {
+          const rows = await dbFetch('/ideas?id=eq.' + encodeURIComponent(id) + '&select=comments');
+          const current = (rows && rows[0] && rows[0].comments) || [];
+          const list = [...current, { author, text }];
+          await dbFetch('/ideas?id=eq.' + encodeURIComponent(id), {
+            method: 'PATCH',
+            body: JSON.stringify({ comments: list })
+          });
         });
         openCom.add(id);
+        // Odeslaný koncept zahodíme, jinak by se po překreslení vracel zpátky.
+        drafts.delete(id + '|t');
+        drafts.delete(id + '|a');
         load(false);
       } catch (err) {
         setAlert('Nepodařilo se uložit komentář: ' + esc(err.message));
@@ -299,7 +354,35 @@
       }
     }
 
+    // Bez diakritiky: „kanoe“ musí najít i „Sjíždění kánoí“.
+    function norm(s) {
+      return String(s == null ? '' : s).toLowerCase().normalize('NFD')
+        .replace(/\p{M}/gu, '');
+    }
+
+    // Grid se překresluje celý najednou, takže fokus i kurzor je potřeba po
+    // překreslení vrátit na stejné místo, jinak psaní poznámky přeskakuje.
+    function captureGridFocus() {
+      const el = document.activeElement;
+      const grid = document.getElementById('grid');
+      if (!el || !el.name || !grid.contains(el)) return null;
+      const box = el.closest('.comments');
+      if (!box) return null;
+      return { key: box.id.replace(/^com-/, ''), name: el.name, start: el.selectionStart, end: el.selectionEnd };
+    }
+
+    function restoreGridFocus(state) {
+      if (!state) return;
+      const box = document.getElementById('com-' + state.key);
+      if (!box) return;
+      const el = box.querySelector('[name="' + state.name + '"]');
+      if (!el) return;
+      el.focus();
+      try { el.setSelectionRange(state.start, state.end); } catch (e) {}
+    }
+
     function render() {
+      const focus = captureGridFocus();
       let allDucks = 0, top = null, topVal = 0;
       ideas.forEach(i => {
         const s = stats(i.votes);
@@ -310,25 +393,32 @@
       document.getElementById('stDucks').textContent = allDucks + ' 🦆';
       document.getElementById('stTop').textContent = top ? `${top.title} (${topVal} 🦆)` : 'Zatím bez hlasů';
 
-      let list = ideas.filter(i => (cat === 'Vše' || i.category === cat) && (!q || (i.title + i.description + i.author).toLowerCase().includes(q.toLowerCase())));
+      const needle = norm(q);
+      let list = ideas.filter(i => cat === 'Vše' || i.category === cat);
+      if (needle) {
+        list = list.filter(i => norm(`${i.title} ${i.author} ${i.description}`).includes(needle));
+      }
       list.sort((a, b) => {
         const sa = stats(a.votes), sb = stats(b.votes);
         if (sort === 'ducks') return sb.total - sa.total;
         if (sort === 'avg') return sb.avg - sa.avg;
-        return 0;
+        // „Nejnovější“ – ISO stringy se řadí stejně jako chronologicky.
+        return String(b.created_at || '').localeCompare(String(a.created_at || ''));
       });
 
       const grid = document.getElementById('grid');
       if (!list.length) {
         grid.innerHTML = '<div class="empty">Zatím tu nic není. Klikněte nahoře na <strong>+ Přidat nápad</strong>!</div>';
+        restoreGridFocus(focus);
         return;
       }
 
-      const savedName = localStorage.getItem('redakce_author') || '';
+      const savedName = storeGet('redakce_author', '');
       grid.innerHTML = list.map(i => {
         const s = stats(i.votes);
-        const active = s.mine || Math.round(s.avg);
-        const ducks = [1, 2, 3, 4, 5].map(n => `<button class="duck-btn ${n <= active ? 'on' : ''}" onclick="vote('${esc(i.id)}',${n})">🦆</button>`).join('');
+        // Rozsvícená jsou jen kachničky vlastního hlasu – průměr je vidět vpravo.
+        const active = s.mine;
+        const ducks = [1, 2, 3, 4, 5].map(n => `<button class="duck-btn ${n <= active ? 'on' : ''}" aria-pressed="${n <= active ? 'true' : 'false'}" aria-label="Hodnotit ${n} z 5" title="Hodnotit ${n} z 5" onclick="vote('${esc(i.id)}',${n})">🦆</button>`).join('');
         const coms = i.comments.map(c => `<div class="c-item"><strong>${esc(c.author)}:</strong> ${esc(c.text)}</div>`).join('');
         return `
           <div class="card">
@@ -352,14 +442,21 @@
               <div class="comments ${openCom.has(i.id) ? 'open' : ''}" id="com-${esc(i.id)}">
                 ${coms || '<div style="font-size:0.8rem;color:#5c6672;">Zatím žádné poznámky.</div>'}
                 <form class="c-form" onsubmit="event.preventDefault(); addComment('${esc(i.id)}', this.a.value, this.t.value);">
-                  <input name="a" value="${esc(savedName)}" placeholder="Jméno" required style="width:35%;" />
-                  <input name="t" placeholder="Komentář..." required style="width:65%;" />
-                  <button class="btn btn-sm btn-primary">+</button>
+                  <input name="a" aria-label="Jméno" value="${esc(draftOr(i.id, 'a', savedName))}" placeholder="Jméno" required style="width:35%;" />
+                  <input name="t" aria-label="Komentář" value="${esc(draftOr(i.id, 't', ''))}" placeholder="Komentář..." required style="width:65%;" />
+                  <button class="btn btn-sm btn-primary" aria-label="Přidat poznámku">+</button>
                 </form>
               </div>
             </div>
           </div>`;
       }).join('');
+      restoreGridFocus(focus);
+    }
+
+    // Rozepsaný text má před prázdným polem i po překreslení gridu.
+    function draftOr(id, field, fallback) {
+      const key = id + '|' + field;
+      return drafts.has(key) ? drafts.get(key) : fallback;
     }
 
     function toggleCom(id) {
@@ -367,9 +464,17 @@
       document.getElementById('com-' + id).classList.toggle('open');
     }
 
+    // Sbírá rozepsané poznámky, aby je nejbližší překreslení grid nesmazalo.
+    document.getElementById('grid').addEventListener('input', (e) => {
+      const el = e.target;
+      if (el.name !== 'a' && el.name !== 't') return;
+      const box = el.closest('.comments');
+      if (box) drafts.set(box.id.replace(/^com-/, '') + '|' + el.name, el.value);
+    });
+
     document.getElementById('newBtn').onclick = () => {
       document.getElementById('formPanel').classList.toggle('open');
-      const n = localStorage.getItem('redakce_author');
+      const n = storeGet('redakce_author', '');
       if (n && !document.getElementById('fAuthor').value) document.getElementById('fAuthor').value = n;
     };
     document.getElementById('closeForm').onclick = () => document.getElementById('formPanel').classList.remove('open');
@@ -388,11 +493,11 @@
       btn.textContent = 'Ukládám...';
       try {
         const author = document.getElementById('fAuthor').value.trim();
-        localStorage.setItem('redakce_author', author);
+        storeSet('redakce_author', author);
         await dbFetch('/ideas', {
           method: 'POST',
           body: JSON.stringify([{
-            id: 'id_' + Date.now(),
+            id: newId('id_'),
             title: document.getElementById('fTitle').value.trim(),
             author,
             category: document.getElementById('fCat').value,
@@ -415,7 +520,22 @@
     };
 
     load(true);
-    setInterval(() => load(false), 5000);
+
+    // Osm hodin otevřená záložka dřív ťukala do databáze každých pět sekund i na
+    // pozadí a překreslila grid právě ve chvíli, kdy se psala poznámka.
+    let lastPollAt = Date.now();
+    setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      // Při psaní grid nepřekreslujeme, data ale nesmí zaschnout napádrové.
+      if (isTyping() && Date.now() - lastPollAt < 30000) return;
+      lastPollAt = Date.now();
+      load(false);
+    }, 5000);
+
+    function isTyping() {
+      const el = document.activeElement;
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+    }
   </script>
 </body>
 </html>
